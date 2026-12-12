@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Impulse — 2D Physics Sandbox</title>
+  <meta name="theme-color" content="#0b0f19" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="claude:search" content="An interactive 2D physics sandbox with a hand-written rigid-body engine. Spawn boxes, balls and polygons, connect them with springs, ropes, hinges and welds, smash breakable walls, and tune gravity and simulation speed while live performance stats update. Dark glass-panel interface with ten demo scenes such as a pyramid, rope bridge, Newton's cradle and a wrecking ball." />
+  <link rel="stylesheet" href="src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="view" tabindex="0" aria-label="Physics simulation canvas"></canvas>
+
+    <header class="topbar glass" id="topbar">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" class="logo" aria-hidden="true"><circle cx="11" cy="19" r="7" fill="#7aa2ff"/><rect x="15" y="6" width="11" height="11" rx="2" fill="#ff8a7a" transform="rotate(15 20 11)"/><path d="M4 28h24" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/></svg>
+        <div><div class="title">Impulse</div><div class="subtitle">2D physics sandbox</div></div>
+      </div>
+      <div class="group transport">
+        <button id="btn-play" class="icon-btn primary" title="Play / pause (Space)"></button>
+        <button id="btn-step" class="icon-btn" title="Single step (.)"></button>
+        <div class="seg" id="speed-seg" role="radiogroup" aria-label="Simulation speed"></div>
+      </div>
+      <div class="group">
+        <select id="scene-select" title="Load scene"></select>
+        <button id="btn-reset" class="icon-btn" title="Reload scene (R)"></button>
+        <button id="btn-clear" class="icon-btn" title="Clear everything except the ground"></button>
+      </div>
+      <div class="spacer"></div>
+      <div class="group">
+        <button id="btn-help" class="icon-btn" title="Help (?)"></button>
+        <button id="btn-panel" class="icon-btn" title="Toggle side panel (Tab)"></button>
+      </div>
+    </header>
+
+    <nav class="toolbar glass" id="toolbar" aria-label="Tools"></nav>
+
+    <div class="tool-options glass" id="tool-options"></div>
+
+    <div class="rightcol" id="rightcol">
+    <aside class="panel glass" id="panel">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="inspect">Inspect</button>
+        <button class="tab" data-tab="world">World</button>
+        <button class="tab" data-tab="spawn">Spawn</button>
+        <button class="tab" data-tab="debug">Debug</button>
+      </div>
+      <div class="tab-body" id="tab-inspect"></div>
+      <div class="tab-body hidden" id="tab-world"></div>
+      <div class="tab-body hidden" id="tab-spawn"></div>
+      <div class="tab-body hidden" id="tab-debug"></div>
+    </aside>
+
+    <section class="stats glass" id="stats">
+      <div class="stats-head">
+        <div class="big"><span id="st-fps">60</span><small>fps</small></div>
+        <div class="big"><span id="st-phys">0.0</span><small>ms physics</small></div>
+        <div class="big"><span id="st-render">0.0</span><small>ms render</small></div>
+        <button class="icon-btn tiny" id="btn-stats-collapse" title="Collapse"></button>
+      </div>
+      <div class="stats-more" id="stats-more">
+        <div class="breakdown" id="st-breakdown"></div>
+        <div class="legend" id="st-legend"></div>
+        <canvas id="st-graph" width="560" height="120"></canvas>
+        <div class="kv" id="st-kv"></div>
+      </div>
+    </section>
+    </div>
+
+    <div class="hint glass" id="hint"></div>
+    <div class="toast" id="toast"></div>
+
+    <dialog id="help" class="glass">
+      <h2>Impulse — quick guide</h2>
+      <div class="help-grid">
+        <div class="touch-only">
+          <h3>Touch</h3>
+          <ul>
+            <li><b>One finger</b> — use the active tool (pick tools in the bottom bar)</li>
+            <li><b>Two fingers</b> — pinch to zoom, drag to pan</li>
+            <li><b>Select tool</b>: tap to inspect, drag to grab &amp; throw, drag empty space to pan</li>
+            <li>Open the side panel (top bar, far right) for the inspector, world settings, spawning and debug views</li>
+          </ul>
+        </div>
+        <div class="mouse-only">
+          <h3>Mouse</h3>
+          <ul>
+            <li><b>Left drag</b> — use the active tool</li>
+            <li><b>Right / middle drag</b> — pan the view</li>
+            <li><b>Wheel</b> — zoom around cursor</li>
+            <li><b>Select tool</b>: click to inspect, drag to grab &amp; throw. While paused, drag moves bodies directly.</li>
+          </ul>
+          <h3>Keyboard</h3>
+          <ul>
+            <li><kbd>Space</kbd> play / pause, <kbd>.</kbd> step</li>
+            <li><kbd>1</kbd>–<kbd>6</kbd> simulation speed</li>
+            <li><kbd>R</kbd> reload scene, <kbd>F</kbd> fit view</li>
+            <li><kbd>Del</kbd> delete selection, <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate</li>
+            <li><kbd>Tab</kbd> toggle panel, <kbd>?</kbd> help</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Tools</h3>
+          <ul id="help-tools"></ul>
+          <h3>Engine</h3>
+          <p>Written from scratch: sweep-and-prune broadphase, SAT + clipping narrowphase, sequential-impulse solver with warm starting, 2-point block LCP solver, split-impulse penetration recovery, island sleeping and Voronoi fracture.</p>
+        </div>
+      </div>
+      <form method="dialog"><button class="btn primary">Got it</button></form>
+    </dialog>
+  </div>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
